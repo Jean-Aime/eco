@@ -220,7 +220,7 @@ export default async function AdminDashboardPage({
             Car rental
           </Link>
           <Link href="/admin/content" className="adm-btn adm-btn--quiet">
-            Content
+            Insights
           </Link>
           <Link href="/admin/settings" className="adm-btn adm-btn--quiet">
             Settings

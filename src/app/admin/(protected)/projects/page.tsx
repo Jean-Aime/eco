@@ -7,6 +7,8 @@ import {
 } from "@/components/admin/project-case-study-form";
 import { requireAdmin, requirePermission } from "@/lib/admin-session";
 import {
+  isProjectCaseStudyPublic,
+  isProjectCaseStudyStarter,
   listProjectCaseStudies,
   type ProjectCaseStudy,
 } from "@/lib/project-case-studies";
@@ -20,6 +22,9 @@ function projectError(
 ): string | undefined {
   if (flags.edit !== project.slug) return undefined;
   if (flags.error === "slug") return "Another case study already uses that URL slug.";
+  if (flags.error === "template") {
+    return "Replace the starter title and all placeholder text before publishing this project.";
+  }
   if (flags.error === "approval") {
     return "Record written client approval before publishing this case study.";
   }
@@ -43,8 +48,11 @@ export default async function AdminProjectsPage({
   requirePermission(identity, "content.manage");
   const flags = await searchParams;
   const projects = await listProjectCaseStudies();
-  const published = projects.filter((project) => !project.draft && project.clientApproved).length;
-  const awaitingApproval = projects.filter((project) => !project.clientApproved).length;
+  const published = projects.filter(isProjectCaseStudyPublic).length;
+  const awaitingApproval = projects.filter(
+    (project) =>
+      !project.isDemo && !isProjectCaseStudyStarter(project) && !project.clientApproved,
+  ).length;
 
   return (
     <>
@@ -52,8 +60,9 @@ export default async function AdminProjectsPage({
         <div>
           <h1 className="adm__title">Projects &amp; experience</h1>
           <p className="adm__sub">
-            Manage case studies. Public pages show only published records with written client
-            approval; keep unapproved work as a draft.
+            {published === 0
+              ? "No case studies are currently visible on the public Projects page. Add verified completed work, record written client approval, then publish it."
+              : "Manage project records. Public demo examples are labeled clearly; client case studies require verified work and written approval."}
           </p>
         </div>
         <div className="adm__actions">
@@ -66,8 +75,11 @@ export default async function AdminProjectsPage({
           >
             <CreateProjectCaseStudyForm />
           </AdminModal>
+          <Link href="/projects" className="adm-btn adm-btn--quiet" target="_blank" rel="noreferrer">
+            View public page
+          </Link>
           <Link href="/admin/content" className="adm-btn adm-btn--quiet">
-            Manage insights
+            Manage Insights
           </Link>
         </div>
       </header>
@@ -82,6 +94,8 @@ export default async function AdminProjectsPage({
         <p className="adm-login__error" role="alert">
           {flags.error === "slug"
             ? "A case study already uses that URL slug."
+            : flags.error === "template"
+              ? "Replace the starter title and all placeholder text before publishing this project."
             : flags.error === "approval"
               ? "Record written client approval before publishing this case study."
               : flags.error === "confirm"
@@ -93,14 +107,19 @@ export default async function AdminProjectsPage({
       ) : null}
 
       <p className="adm-muted">
-        Starter drafts are templates, not records of work performed. Replace them with verified
-        engagement details or delete them; they remain hidden until approval and publication.
+        Starter drafts are templates, not records of work performed. Replace all placeholder
+        content, then publish verified client work only with written approval. Public demo
+        examples are explicitly identified as fictional.
       </p>
 
       <div className="adm-stats">
         <StatCard label="Case studies" value={projects.length} note="All records" />
-        <StatCard label="Published" value={published} note="Client-approved records" />
-        <StatCard label="Drafts" value={projects.length - published} note="Hidden from public pages" />
+        <StatCard label="Public" value={published} note="Approved work and labeled demos" />
+        <StatCard
+          label="Not public"
+          value={projects.length - published}
+          note="Draft, template or approval missing"
+        />
         <StatCard label="Approval missing" value={awaitingApproval} note="Cannot be published yet" />
       </div>
 
@@ -123,82 +142,110 @@ export default async function AdminProjectsPage({
                 </tr>
               </thead>
               <tbody>
-                {projects.map((project) => (
-                  <tr key={project.id}>
-                    <td>
-                      <strong>{project.title}</strong>
-                      <div className="adm-muted">/projects/{project.slug}</div>
-                    </td>
-                    <td>
-                      {project.sector}
-                      <div className="adm-muted">{project.serviceArea}</div>
-                    </td>
-                    <td>
-                      <span className={`adm-badge adm-badge--${project.clientApproved ? "won" : "reviewing"}`}>
-                        {project.clientApproved ? "Recorded" : "Missing"}
-                      </span>
-                      {project.showClientName ? <div className="adm-muted">Name visible</div> : null}
-                    </td>
-                    <td>
-                      <span className={`adm-badge adm-badge--${project.draft ? "closed" : "won"}`}>
-                        {project.draft ? "Draft" : "Published"}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="adm__actions">
-                        <AdminModal
-                          triggerLabel="Edit"
-                          title={`Edit ${project.title}`}
-                          description="Update project details, evidence and publication status."
-                          triggerClassName="adm-btn adm-btn--quiet adm-table__action"
-                          size="large"
-                          defaultOpen={flags.edit === project.slug}
-                          stateKey={`${flags.saved ?? ""}:${flags.error ?? ""}:${flags.edit ?? ""}`}
+                {projects.map((project) => {
+                  const isPublic = isProjectCaseStudyPublic(project);
+                  const isStarter = isProjectCaseStudyStarter(project);
+                  const status = project.isDemo
+                    ? isPublic
+                      ? "Public demo"
+                      : "Demo draft"
+                    : isPublic
+                      ? "Published"
+                      : isStarter
+                        ? "Template — replace content"
+                        : !project.clientApproved
+                          ? "Approval missing"
+                          : "Draft";
+                  const statusTone = project.isDemo
+                    ? "reviewing"
+                    : isPublic
+                      ? "won"
+                      : !project.clientApproved
+                        ? "reviewing"
+                        : "closed";
+                  return (
+                    <tr key={project.id}>
+                      <td>
+                        <strong>{project.title}</strong>
+                        <div className="adm-muted">/projects/{project.slug}</div>
+                      </td>
+                      <td>
+                        {project.sector}
+                        <div className="adm-muted">{project.serviceArea}</div>
+                      </td>
+                      <td>
+                        <span
+                          className={`adm-badge adm-badge--${isStarter ? "closed" : project.clientApproved ? "won" : "reviewing"}`}
                         >
-                          <EditProjectCaseStudyForm
-                            project={project}
-                            error={projectError(flags, project)}
-                          />
-                        </AdminModal>
-                        {!project.draft && project.clientApproved ? (
-                          <Link
-                            href={`/projects/${project.slug}`}
-                            className="adm-btn adm-btn--quiet adm-table__action"
-                            target="_blank"
-                            rel="noreferrer"
+                          {isStarter
+                            ? "N/A — template"
+                            : project.isDemo
+                              ? "N/A — demo"
+                              : project.clientApproved
+                                ? "Recorded"
+                                : "Missing"}
+                        </span>
+                        {project.showClientName ? <div className="adm-muted">Name visible</div> : null}
+                      </td>
+                      <td>
+                        <span className={`adm-badge adm-badge--${statusTone}`}>{status}</span>
+                      </td>
+                      <td>
+                        <div className="adm__actions">
+                          <AdminModal
+                            triggerLabel="Edit"
+                            title={`Edit ${project.title}`}
+                            description="Update project details, evidence and publication status."
+                            triggerClassName="adm-btn adm-btn--quiet adm-table__action"
+                            size="large"
+                            defaultOpen={flags.edit === project.slug}
+                            stateKey={`${flags.saved ?? ""}:${flags.error ?? ""}:${flags.edit ?? ""}`}
                           >
-                            View
-                          </Link>
-                        ) : null}
-                        <AdminModal
-                          triggerLabel="Delete"
-                          title="Delete case study?"
-                          description="This permanently removes the case study from administration and all public pages."
-                          triggerClassName="adm-btn adm-btn--quiet adm-table__action"
-                          defaultOpen={flags.error === "confirm" && flags.confirm === project.slug}
-                          stateKey={`${flags.error ?? ""}:${flags.confirm ?? ""}`}
-                        >
-                          <form action={deleteProjectCaseStudyAction} className="adm-form">
-                            <input type="hidden" name="slug" value={project.slug} />
-                            <label htmlFor={`confirm-project-${project.id}`}>
-                              Type {project.slug} to confirm
-                            </label>
-                            <input
-                              id={`confirm-project-${project.id}`}
-                              name="confirm"
-                              className="adm-input"
-                              autoComplete="off"
-                              required
+                            <EditProjectCaseStudyForm
+                              project={project}
+                              error={projectError(flags, project)}
                             />
-                            <button type="submit" className="adm-btn adm-btn--quiet" style={{ color: "#a33" }}>
-                              Permanently delete
-                            </button>
-                          </form>
-                        </AdminModal>
-                      </div>
-                    </td>
-                  </tr>
-                ))}
+                          </AdminModal>
+                          {isPublic ? (
+                            <Link
+                              href={`/projects/${project.slug}`}
+                              className="adm-btn adm-btn--quiet adm-table__action"
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              View
+                            </Link>
+                          ) : null}
+                          <AdminModal
+                            triggerLabel="Delete"
+                            title="Delete case study?"
+                            description="This permanently removes the case study from administration and all public pages."
+                            triggerClassName="adm-btn adm-btn--quiet adm-table__action"
+                            defaultOpen={flags.error === "confirm" && flags.confirm === project.slug}
+                            stateKey={`${flags.error ?? ""}:${flags.confirm ?? ""}`}
+                          >
+                            <form action={deleteProjectCaseStudyAction} className="adm-form">
+                              <input type="hidden" name="slug" value={project.slug} />
+                              <label htmlFor={`confirm-project-${project.id}`}>
+                                Type {project.slug} to confirm
+                              </label>
+                              <input
+                                id={`confirm-project-${project.id}`}
+                                name="confirm"
+                                className="adm-input"
+                                autoComplete="off"
+                                required
+                              />
+                              <button type="submit" className="adm-btn adm-btn--quiet" style={{ color: "#a33" }}>
+                                Permanently delete
+                              </button>
+                            </form>
+                          </AdminModal>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

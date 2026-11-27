@@ -258,6 +258,7 @@ CREATE TABLE IF NOT EXISTS project_case_studies (
   client_name VARCHAR(160) NOT NULL DEFAULT '',
   show_client_name TINYINT(1) NOT NULL DEFAULT 0,
   client_approved TINYINT(1) NOT NULL DEFAULT 0,
+  is_demo TINYINT(1) NOT NULL DEFAULT 0,
   sector VARCHAR(100) NOT NULL DEFAULT '',
   service_area VARCHAR(120) NOT NULL DEFAULT '',
   location VARCHAR(160) NOT NULL DEFAULT '',
@@ -275,4 +276,20 @@ CREATE TABLE IF NOT EXISTS project_case_studies (
     ON UPDATE CURRENT_TIMESTAMP,
   UNIQUE KEY uniq_project_case_slug (slug),
   KEY idx_project_case_public (draft, client_approved, completed_on)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS team_members (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  full_name VARCHAR(120) NOT NULL,
+  position VARCHAR(120) NOT NULL,
+  biography TEXT NOT NULL,
+  photo_url VARCHAR(1000) NOT NULL DEFAULT '',
+  photo_alt VARCHAR(500) NOT NULL DEFAULT '',
+  publication_approved TINYINT(1) NOT NULL DEFAULT 0,
+  published TINYINT(1) NOT NULL DEFAULT 0,
+  sort_order INT NOT NULL DEFAULT 0,
+  created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    ON UPDATE CURRENT_TIMESTAMP,
+  KEY idx_team_publication (published, publication_approved, sort_order)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

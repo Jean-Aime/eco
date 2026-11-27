@@ -8,6 +8,7 @@ export type ProjectCaseStudy = {
   clientName: string;
   showClientName: boolean;
   clientApproved: boolean;
+  isDemo: boolean;
   sector: string;
   serviceArea: string;
   location: string;
@@ -25,6 +26,43 @@ export type ProjectCaseStudy = {
 
 export type ProjectCaseStudyInput = Omit<ProjectCaseStudy, "id" | "updatedAt">;
 
+export function isProjectCaseStudyStarter(
+  project: Pick<
+    ProjectCaseStudy,
+    "title" | "sector" | "summary" | "challenge" | "workDelivered" | "verifiedOutcome"
+  >,
+): boolean {
+  return (
+    project.title.startsWith("STARTER DRAFT") ||
+    project.sector === "Sector to be confirmed" ||
+    project.summary.includes("Admin template only.") ||
+    project.challenge.includes("Starter prompt only:") ||
+    project.workDelivered.includes("Starter prompt only:") ||
+    project.verifiedOutcome.includes("No verified result supplied.")
+  );
+}
+
+export function isProjectCaseStudyPublic(
+  project: Pick<
+    ProjectCaseStudy,
+    | "title"
+    | "sector"
+    | "summary"
+    | "challenge"
+    | "workDelivered"
+    | "verifiedOutcome"
+    | "draft"
+    | "clientApproved"
+    | "isDemo"
+  >,
+): boolean {
+  return (
+    !project.draft &&
+    !isProjectCaseStudyStarter(project) &&
+    (project.isDemo || project.clientApproved)
+  );
+}
+
 const STARTER_SEED_KEY = "project_case_starters_v1";
 
 const projectCaseStudyStarters: ProjectCaseStudyInput[] = [
@@ -34,6 +72,7 @@ const projectCaseStudyStarters: ProjectCaseStudyInput[] = [
     clientName: "",
     showClientName: false,
     clientApproved: false,
+    isDemo: false,
     sector: "Sector to be confirmed",
     serviceArea: "Environmental Health & Safety Consultancy",
     location: "",
@@ -57,6 +96,7 @@ const projectCaseStudyStarters: ProjectCaseStudyInput[] = [
     clientName: "",
     showClientName: false,
     clientApproved: false,
+    isDemo: false,
     sector: "Sector to be confirmed",
     serviceArea: "Transport & Logistics",
     location: "",
@@ -80,6 +120,7 @@ const projectCaseStudyStarters: ProjectCaseStudyInput[] = [
     clientName: "",
     showClientName: false,
     clientApproved: false,
+    isDemo: false,
     sector: "Sector to be confirmed",
     serviceArea: "Rigging & Lifting Services",
     location: "",
@@ -103,6 +144,7 @@ const projectCaseStudyStarters: ProjectCaseStudyInput[] = [
     clientName: "",
     showClientName: false,
     clientApproved: false,
+    isDemo: false,
     sector: "Sector to be confirmed",
     serviceArea: "Waste Management",
     location: "",
@@ -131,6 +173,7 @@ type ProjectRow = RowDataPacket & {
   client_name: string;
   show_client_name: number | boolean;
   client_approved: number | boolean;
+  is_demo: number | boolean;
   sector: string;
   service_area: string;
   location: string;
@@ -164,6 +207,7 @@ function normalise(row: ProjectRow): ProjectCaseStudy {
     clientName: row.client_name ?? "",
     showClientName: Boolean(row.show_client_name),
     clientApproved: Boolean(row.client_approved),
+    isDemo: Boolean(row.is_demo),
     sector: row.sector ?? "",
     serviceArea: row.service_area ?? "",
     location: row.location ?? "",
@@ -181,12 +225,14 @@ function normalise(row: ProjectRow): ProjectCaseStudy {
 }
 
 const PROJECT_SELECT = `
-  SELECT id, slug, title, client_name, show_client_name, client_approved,
+  SELECT id, slug, title, client_name, show_client_name, client_approved, is_demo,
          sector, service_area, location, completed_on, summary, challenge,
          work_delivered, verified_outcome, image_url, image_alt, draft,
          sort_order, updated_at
   FROM project_case_studies
 `;
+
+const PUBLIC_PROJECT_FILTER = "draft = 0 AND (client_approved = 1 OR is_demo = 1)";
 
 async function seedProjectCaseStudyStartersOnce(): Promise<void> {
   const marker = await query<Array<RowDataPacket & { v: string }>>(
@@ -202,16 +248,17 @@ async function seedProjectCaseStudyStartersOnce(): Promise<void> {
   for (const project of projectCaseStudyStarters) {
     await execute(
       `INSERT IGNORE INTO project_case_studies
-        (slug, title, client_name, show_client_name, client_approved, sector, service_area,
+        (slug, title, client_name, show_client_name, client_approved, is_demo, sector, service_area,
          location, completed_on, summary, challenge, work_delivered, verified_outcome,
          image_url, image_alt, draft, sort_order)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         project.slug,
         project.title,
         project.clientName,
         project.showClientName ? 1 : 0,
         project.clientApproved ? 1 : 0,
+        project.isDemo ? 1 : 0,
         project.sector,
         project.serviceArea,
         project.location,
@@ -251,14 +298,25 @@ export async function listProjectCaseStudies(): Promise<ProjectCaseStudy[]> {
   return rows.map(normalise);
 }
 
+export async function getProjectCaseStudyBySlug(
+  slug: string,
+): Promise<ProjectCaseStudy | null> {
+  await ensureProjectCaseStudyStarters();
+  const rows = await query<ProjectRow[]>(
+    `${PROJECT_SELECT} WHERE slug = ? LIMIT 1`,
+    [slug],
+  );
+  return rows.length ? normalise(rows[0]) : null;
+}
+
 export async function listPublishedProjectCaseStudies(): Promise<ProjectCaseStudy[]> {
   await ensureProjectCaseStudyStarters();
   const rows = await query<ProjectRow[]>(
     `${PROJECT_SELECT}
-     WHERE draft = 0 AND client_approved = 1
+     WHERE ${PUBLIC_PROJECT_FILTER}
      ORDER BY completed_on DESC, sort_order ASC, title ASC`,
   );
-  return rows.map(normalise);
+  return rows.map(normalise).filter(isProjectCaseStudyPublic);
 }
 
 export async function getPublishedProjectCaseStudy(
@@ -267,26 +325,29 @@ export async function getPublishedProjectCaseStudy(
   await ensureProjectCaseStudyStarters();
   const rows = await query<ProjectRow[]>(
     `${PROJECT_SELECT}
-     WHERE slug = ? AND draft = 0 AND client_approved = 1
+     WHERE slug = ? AND ${PUBLIC_PROJECT_FILTER}
      LIMIT 1`,
     [slug],
   );
-  return rows.length ? normalise(rows[0]) : null;
+  if (!rows.length) return null;
+  const project = normalise(rows[0]);
+  return isProjectCaseStudyPublic(project) ? project : null;
 }
 
 export async function createProjectCaseStudy(input: ProjectCaseStudyInput): Promise<number> {
   const result = await execute(
     `INSERT INTO project_case_studies
-      (slug, title, client_name, show_client_name, client_approved, sector, service_area,
+      (slug, title, client_name, show_client_name, client_approved, is_demo, sector, service_area,
        location, completed_on, summary, challenge, work_delivered, verified_outcome,
        image_url, image_alt, draft, sort_order)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     [
       input.slug,
       input.title,
       input.clientName,
       input.showClientName ? 1 : 0,
       input.clientApproved ? 1 : 0,
+      input.isDemo ? 1 : 0,
       input.sector,
       input.serviceArea,
       input.location,
@@ -310,7 +371,7 @@ export async function updateProjectCaseStudy(
 ): Promise<boolean> {
   const result = await execute(
     `UPDATE project_case_studies
-     SET slug = ?, title = ?, client_name = ?, show_client_name = ?, client_approved = ?,
+     SET slug = ?, title = ?, client_name = ?, show_client_name = ?, client_approved = ?, is_demo = ?,
          sector = ?, service_area = ?, location = ?, completed_on = ?, summary = ?,
          challenge = ?, work_delivered = ?, verified_outcome = ?, image_url = ?,
          image_alt = ?, draft = ?, sort_order = ?, updated_at = NOW()
@@ -321,6 +382,7 @@ export async function updateProjectCaseStudy(
       input.clientName,
       input.showClientName ? 1 : 0,
       input.clientApproved ? 1 : 0,
+      input.isDemo ? 1 : 0,
       input.sector,
       input.serviceArea,
       input.location,

@@ -30,9 +30,9 @@ export const nav = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
   { label: "Services", href: "/services", children: true },
-  { label: "Projects & Experience", href: "/projects" },
   { label: "Training", href: "/training" },
   { label: "Car Rental", href: "/car-rental" },
+  { label: "Projects", href: "/projects" },
   { label: "Insights", href: "/insights" },
   { label: "Contact", href: "/contact" },
 ] as const;

@@ -1,6 +1,5 @@
 import Link from "next/link";
 import { requireAdmin, requirePermission } from "@/lib/admin-session";
-import { listServices } from "@/lib/catalogue";
 import { listArticles, type InsightArticle } from "@/lib/insights";
 import { AdminModal } from "@/components/admin/modal";
 import { Empty, Panel, StatCard } from "@/components/admin/ui";
@@ -10,7 +9,7 @@ import {
 } from "@/components/admin/insight-article-form";
 import { deleteArticleAction } from "../../content-actions";
 
-export const metadata = { title: "Content — Administration" };
+export const metadata = { title: "Insights — Administration" };
 
 function articleError(flags: { error?: string; edit?: string }, article: InsightArticle) {
   if (flags.edit !== article.slug) return undefined;
@@ -33,8 +32,7 @@ export default async function AdminContentPage({
   const identity = await requireAdmin();
   requirePermission(identity, "content.manage");
   const flags = await searchParams;
-  const [services, articles] = await Promise.all([listServices(), listArticles()]);
-  const publishedServices = services.filter((service) => service.active).length;
+  const articles = await listArticles();
   const publishedArticles = articles.filter((article) => !article.draft).length;
   const categories = Array.from(new Set(articles.map((article) => article.category)));
 
@@ -42,10 +40,10 @@ export default async function AdminContentPage({
     <>
       <header className="adm__top">
         <div>
-          <h1 className="adm__title">Content</h1>
+          <h1 className="adm__title">Insights</h1>
           <p className="adm__sub">
-            Manage insight articles and publication status. Drafts remain private; published
-            articles appear on the public Insights page.
+            Create, edit and publish the articles shown on the public Insights page. Drafts remain
+            private until published.
           </p>
         </div>
         <div className="adm__actions">
@@ -87,7 +85,6 @@ export default async function AdminContentPage({
       ) : null}
 
       <div className="adm-stats">
-        <StatCard label="Service areas" value={services.length} note={`${publishedServices} published`} />
         <StatCard label="Insight articles" value={articles.length} note={`${publishedArticles} published`} />
         <StatCard label="Article categories" value={categories.length} note={categories.join(" · ") || "None yet"} />
         <StatCard label="Draft queue" value={articles.length - publishedArticles} note="Hidden from the public site" />
@@ -187,44 +184,6 @@ export default async function AdminContentPage({
           )}
         </Panel>
       </div>
-
-      <Panel title="Service catalogue" aside={`${services.length} records`}>
-        <p className="adm-muted" style={{ fontSize: "0.82rem", lineHeight: 1.55, marginTop: 0 }}>
-          Service descriptions, images and publication are managed in the service catalogue.
-        </p>
-        {services.length ? (
-          <div className="adm-table-wrap">
-            <table className="adm-table">
-              <thead>
-                <tr>
-                  <th>Service</th>
-                  <th>Category</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {services.map((service) => (
-                  <tr key={service.id}>
-                    <td>{service.name}</td>
-                    <td>{service.category || "—"}</td>
-                    <td>{service.active ? "Published" : "Draft"}</td>
-                    <td>
-                      <Link href={`/admin/services/${service.id}`} className="adm-btn adm-btn--quiet adm-table__action">
-                        Manage
-                      </Link>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <Empty title="No services in the catalogue">
-            Add service areas from the services management page.
-          </Empty>
-        )}
-      </Panel>
     </>
   );
 }

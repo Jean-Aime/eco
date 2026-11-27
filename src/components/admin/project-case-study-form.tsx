@@ -2,7 +2,10 @@ import {
   createProjectCaseStudyAction,
   updateProjectCaseStudyAction,
 } from "@/app/admin/project-actions";
-import type { ProjectCaseStudy } from "@/lib/project-case-studies";
+import {
+  isProjectCaseStudyStarter,
+  type ProjectCaseStudy,
+} from "@/lib/project-case-studies";
 import { AdminImageField } from "@/components/admin/image-field";
 
 function ProjectCaseStudyFields({ project }: { project?: ProjectCaseStudy }) {
@@ -31,6 +34,11 @@ function ProjectCaseStudyFields({ project }: { project?: ProjectCaseStudy }) {
           placeholder="Leave blank to create from the title"
           maxLength={80}
         />
+        {project?.slug.startsWith("starter-") ? (
+          <span className="adm-muted">
+            Leave this template URL unchanged to generate a clean URL from the project title.
+          </span>
+        ) : null}
       </div>
       <div className="adm-form__field">
         <label htmlFor={`${prefix}-sector`}>Sector</label>
@@ -108,20 +116,27 @@ function ProjectCaseStudyFields({ project }: { project?: ProjectCaseStudy }) {
           <option value="published">Published</option>
         </select>
       </div>
-      <div className="adm-form__field adm-form__field--wide">
-        <label className="adm-check">
-          <input
-            type="checkbox"
-            name="clientApproved"
-            value="1"
-            defaultChecked={project?.clientApproved ?? false}
-          />
-          Written client approval for public use is on file
-        </label>
-        <span className="adm-muted">
-          Approval is required for every published case study, including anonymised records.
-        </span>
-      </div>
+      {project?.isDemo ? (
+        <p className="adm-muted adm-form__field--wide">
+          This illustrative demo is public without client approval and must remain clearly
+          labeled as an example, not completed EcoHealth work.
+        </p>
+      ) : (
+        <div className="adm-form__field adm-form__field--wide">
+          <label className="adm-check">
+            <input
+              type="checkbox"
+              name="clientApproved"
+              value="1"
+              defaultChecked={project?.clientApproved ?? false}
+            />
+            Written client approval for public use is on file
+          </label>
+          <span className="adm-muted">
+            Approval is required for every published case study, including anonymised records.
+          </span>
+        </div>
+      )}
       <div className="adm-form__field adm-form__field--wide">
         <label className="adm-check">
           <input
@@ -221,6 +236,12 @@ export function EditProjectCaseStudyForm({
 }) {
   return (
     <form action={updateProjectCaseStudyAction} className="adm-form adm-form--modal-grid">
+      {isProjectCaseStudyStarter(project) ? (
+        <p className="adm-muted adm-form__field--wide">
+          This is a starter template, not a published project. Replace the starter title and all
+          placeholder text, then set it to Published and record written client approval.
+        </p>
+      ) : null}
       <ProjectCaseStudyFields project={project} />
       {error ? (
         <p className="adm-form__alert adm-form__field--wide" role="alert">

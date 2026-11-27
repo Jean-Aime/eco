@@ -8,6 +8,8 @@ import { isValidCatalogueImageUrl } from "@/lib/catalogue-image";
 import {
   createProjectCaseStudy,
   deleteProjectCaseStudy,
+  getProjectCaseStudyBySlug,
+  isProjectCaseStudyStarter,
   updateProjectCaseStudy,
   type ProjectCaseStudyInput,
 } from "@/lib/project-case-studies";
@@ -63,9 +65,16 @@ function refresh(slugs: string[] = []) {
 function projectFrom(
   formData: FormData,
   currentSlug?: string,
-): { input: ProjectCaseStudyInput | null; error?: "details" | "approval" } {
+  isDemo = false,
+): { input: ProjectCaseStudyInput | null; error?: "details" | "approval" | "template" } {
   const title = text(formData, "title");
-  const slugInput = text(formData, "slug") || currentSlug || title;
+  const submittedSlug = text(formData, "slug");
+  const isUnchangedStarterSlug =
+    currentSlug?.startsWith("starter-") &&
+    (!submittedSlug || submittedSlug === currentSlug);
+  const slugInput = isUnchangedStarterSlug
+    ? title
+    : submittedSlug || currentSlug || title;
   const slug = slugify(slugInput);
   const sector = text(formData, "sector");
   const serviceArea = text(formData, "serviceArea");
@@ -84,6 +93,20 @@ function projectFrom(
   const sortOrderRaw = text(formData, "sortOrder");
   const sortOrder = sortOrderRaw ? Number(sortOrderRaw) : 0;
   const published = status === "published";
+
+  if (
+    published &&
+    isProjectCaseStudyStarter({
+      title,
+      sector,
+      summary,
+      challenge,
+      workDelivered,
+      verifiedOutcome,
+    })
+  ) {
+    return { input: null, error: "template" };
+  }
 
   if (
     !title ||
@@ -117,7 +140,9 @@ function projectFrom(
     return { input: null, error: "details" };
   }
 
-  if (published && !clientApproved) return { input: null, error: "approval" };
+  if (published && !clientApproved && !isDemo) {
+    return { input: null, error: "approval" };
+  }
 
   return {
     input: {
@@ -126,6 +151,7 @@ function projectFrom(
       clientName,
       showClientName,
       clientApproved,
+      isDemo,
       sector,
       serviceArea,
       location,
@@ -184,7 +210,10 @@ export async function updateProjectCaseStudyAction(formData: FormData) {
   const currentSlug = text(formData, "currentSlug");
   if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(currentSlug)) redirect(errorUrl("details"));
 
-  const result = projectFrom(formData, currentSlug);
+  const existingProject = await getProjectCaseStudyBySlug(currentSlug);
+  if (!existingProject) redirect(errorUrl("missing"));
+
+  const result = projectFrom(formData, currentSlug, existingProject.isDemo);
   if (!result.input) redirect(errorUrl(result.error ?? "details", currentSlug));
 
   try {

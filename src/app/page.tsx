@@ -308,7 +308,11 @@ export default async function HomePage() {
                 key={reason.label}
                 index={i}
                 as="article"
-                className={i === 0 ? "commitment-feature" : "commitment-row"}
+                className={
+                  i === 0
+                    ? "commitment-feature commitment-feature--photo"
+                    : "commitment-row"
+                }
               >
                 <span className="commitment-card__number">
                   {String(i + 1).padStart(2, "0")}

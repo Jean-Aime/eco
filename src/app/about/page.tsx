@@ -2,17 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowRight, ArrowUpRight } from "@/components/icons";
 import { Reveal } from "@/components/reveal";
-import { getPublicCompanySettings } from "@/lib/company-settings";
 import { listPublishedServices } from "@/lib/catalogue";
-import { listPublishedProjectCaseStudies } from "@/lib/project-case-studies";
-import { ProjectCaseStudyCards } from "@/components/project-case-study-cards";
+import { listPublishedTeamMembers } from "@/lib/team";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "About the practice",
   description:
-    "EcoHealth & Transport Solutions Ltd is an integrated environmental, health, safety and transport practice based in Kigali, Rwanda. Our mission, approach and areas of operation.",
+    "EcoHealth & Transport Solutions Ltd is an integrated environmental, health, safety and transport practice serving organisations in Rwanda. Discover our mission, approach, team and service areas.",
   alternates: { canonical: "/about" },
 };
 
@@ -58,15 +56,22 @@ const approach = [
   },
 ];
 
+function memberInitials(name: string): string {
+  return name
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part.charAt(0))
+    .join("")
+    .toUpperCase();
+}
+
 export default async function AboutPage() {
-  const [company, services, projects] = await Promise.all([
-    getPublicCompanySettings(),
+  const [services, teamMembers] = await Promise.all([
     listPublishedServices(),
-    listPublishedProjectCaseStudies(),
+    listPublishedTeamMembers(),
   ]);
-  const publicOfficeLocation = company.addressVerified
-    ? company.addressLine
-    : `${company.city}, ${company.country} · exact office address being confirmed`;
 
   return (
     <>
@@ -94,18 +99,10 @@ export default async function AboutPage() {
           <div className="page-head__meta">
             <div>
               <p className="mono mono--sm" style={{ color: "var(--slate-dim)", marginBottom: 6 }}>
-                Based in
+                Team profiles
               </p>
               <p className="small" style={{ margin: 0 }}>
-                {publicOfficeLocation}
-              </p>
-            </div>
-            <div>
-              <p className="mono mono--sm" style={{ color: "var(--slate-dim)", marginBottom: 6 }}>
-                Operating in
-              </p>
-              <p className="small" style={{ margin: 0 }}>
-                {company.country}
+                {teamMembers.length} published
               </p>
             </div>
             <div>
@@ -159,14 +156,12 @@ export default async function AboutPage() {
               <Reveal index={1}>
                 <figure className="figure">
                   <img
-                    src="/media/environment.jpg"
-                    alt="A terraced green hillside with young trees and a stone retaining wall at golden hour."
-                    width={1248}
-                    height={832}
+                    src="/media/image13.jpeg"
+                    alt="White hard hat branded with the EcoHealth & Transport Solutions Ltd logo and safety message."
+                    width={1280}
+                    height={1170}
                   />
-                  <figcaption>
-                    Placeholder photography — to be replaced with EcoHealth project imagery.
-                  </figcaption>
+                  <figcaption>Company-branded safety equipment.</figcaption>
                 </figure>
               </Reveal>
             </div>
@@ -269,7 +264,11 @@ export default async function AboutPage() {
                 key={step.label}
                 index={i}
                 as="article"
-                className={i === 0 ? "commitment-feature" : "commitment-row"}
+                className={
+                  i === 0
+                    ? "commitment-feature commitment-feature--photo"
+                    : "commitment-row"
+                }
               >
                 <span className="commitment-card__number">
                   {String(i + 1).padStart(2, "0")}
@@ -284,181 +283,122 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* OPERATIONS */}
+      {/* SERVICE STRUCTURE */}
       <section className="section">
         <div className="shell">
           <div className="sect-head">
             <div className="sect-head__index">
-              <span className="sect-head__num">04</span>
-              <span className="eyebrow">Areas of operation</span>
-            </div>
-          </div>
-          <div className="cols">
-            <div className="g-a">
-              <h2 className="h2" style={{ maxWidth: "26ch" }}>
-                Based at {company.addressLine}, working where the requirement is.
-              </h2>
-            </div>
-            <div className="g-b">
-              <p className="small dim">
-                EcoHealth is based in {company.city}, with work delivered at client sites across
-                {` ${company.country}`}. Where a
-                requirement falls outside the areas we can serve practically, we will say so
-                rather than accept a job we cannot support.
-              </p>
-              <div className="trio" style={{ marginTop: 26 }}>
-                <div>
-                  <p className="mono mono--sm" style={{ color: "var(--green)", marginBottom: 8 }}>
-                    Office
-                  </p>
-                  <p className="small" style={{ margin: 0 }}>
-                    {publicOfficeLocation}
-                  </p>
-                </div>
-                <div>
-                  <p className="mono mono--sm" style={{ color: "var(--green)", marginBottom: 8 }}>
-                    Service coverage
-                  </p>
-                  <p className="small" style={{ margin: 0 }}>
-                    {company.country}, subject to feasibility
-                  </p>
-                </div>
-                <div>
-                  <p className="mono mono--sm" style={{ color: "var(--green)", marginBottom: 8 }}>
-                    Working hours
-                  </p>
-                  <p className="small" style={{ margin: 0 }}>
-                    {company.hoursVerified ? company.hours : "Office hours to be confirmed"}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section className="section paper-2">
-        <div className="shell">
-          <div className="sect-head">
-            <div className="sect-head__index">
               <span className="sect-head__num">05</span>
-              <span className="eyebrow">Selected project experience</span>
+              <span className="eyebrow">Service structure</span>
             </div>
             <p className="small dim sect-head__aside" style={{ margin: 0 }}>
-              Client-approved records only
+              One integrated practice across {services.length} service areas
             </p>
           </div>
-          {projects.length ? (
-            <>
-              <ProjectCaseStudyCards projects={projects.slice(0, 3)} />
-              <Link href="/projects" className="link-arrow" style={{ marginTop: 24 }}>
-                All projects &amp; experience <ArrowRight />
-              </Link>
-            </>
-          ) : (
-            <div className="note">
-              <p className="mono mono--sm" style={{ color: "var(--green)", margin: 0 }}>
-                No public case studies yet
-              </p>
-              <p className="small dim" style={{ marginTop: 8, marginBottom: 0 }}>
-                Completed work appears here only after its details and outcomes are verified and
-                approved for publication by the client.
-              </p>
-              <Link href="/projects" className="link-arrow" style={{ marginTop: 18 }}>
-                How project experience is published <ArrowRight />
-              </Link>
+
+          <Reveal as="article" className="about-records__services">
+            <div className="about-records__services-head">
+              <div>
+                <p className="mono mono--sm about-records__services-kicker">Service structure</p>
+                <h2 className="h2 about-records__services-title">
+                  One practice. <span>{services.length} service areas.</span>
+                </h2>
+              </div>
+              <span className="about-records__count" aria-label={`${services.length} service areas`}>
+                {String(services.length).padStart(2, "0")}
+              </span>
             </div>
-          )}
+
+            <ol className="about-records__service-list">
+              {services.map((service, i) => (
+                <li key={service.slug}>
+                  <Link
+                    href={`/services/${service.slug}`}
+                    className="about-records__service-link"
+                  >
+                    <span className="about-records__service-number" aria-hidden="true">
+                      {String(i + 1).padStart(2, "0")}
+                    </span>
+                    <span className="about-records__service-name">{service.name}</span>
+                    <ArrowUpRight />
+                  </Link>
+                </li>
+              ))}
+            </ol>
+
+            <Link href="/#service-areas" className="link-arrow about-records__all-services">
+              Explore all service areas <ArrowRight />
+            </Link>
+          </Reveal>
         </div>
       </section>
 
-      {/* COMPANY INFORMATION & SERVICE STRUCTURE */}
-      <section className="section paper-2 about-records">
+      {/* TEAM */}
+      <section className="section">
         <div className="shell">
           <div className="sect-head">
             <div className="sect-head__index">
               <span className="sect-head__num">06</span>
-              <span className="eyebrow">Company &amp; capabilities</span>
+              <span className="eyebrow">Our team</span>
             </div>
             <p className="small dim sect-head__aside" style={{ margin: 0 }}>
-              Leadership, documents and the services we provide
+              Meet the people behind the practice
             </p>
           </div>
 
-          <div className="about-records__grid">
-            <Reveal as="article" className="about-records__leadership">
-              <span className="about-records__status">
-                <span className="about-records__status-dot" aria-hidden="true" />
-                Awaiting owner confirmation
+          <Reveal as="article" className="about-team">
+            <div className="about-team__head">
+              <p className="mono mono--sm about-team__kicker">The people behind the practice</p>
+              <span className="about-team__status">
+                <span className="about-team__status-dot" aria-hidden="true" />
+                {teamMembers.length} approved profile{teamMembers.length === 1 ? "" : "s"}
               </span>
-              <p className="mono mono--sm about-records__kicker">Company information</p>
-              <h2 className="display--sm about-records__leadership-title">
-                Leadership &amp; company documents
-              </h2>
-              <p className="small about-records__leadership-intro">
-                Official company information belongs to the company. We publish it only after
-                the details and documents have been supplied and approved.
-              </p>
+            </div>
+            <h2 className="display--sm about-team__title">Meet the team.</h2>
+            <p className="small about-team__intro">
+              Profiles are managed by EcoHealth and shown only after the person has approved
+              their public details.
+            </p>
 
-              <div className="about-records__items">
-                <div className="about-records__item">
-                  <span className="about-records__item-number">01</span>
-                  <div>
-                    <h3>Leadership profiles</h3>
-                    <p>
-                      Director names, biographies and qualifications will be added from
-                      owner-approved information. We will not invent credentials.
-                    </p>
-                  </div>
-                </div>
-                <div className="about-records__item">
-                  <span className="about-records__item-number">02</span>
-                  <div>
-                    <h3>Company profile</h3>
-                    <p>
-                      A profile download will be available when an approved company document
-                      has been provided.
-                    </p>
-                  </div>
-                </div>
-              </div>
-            </Reveal>
-
-            <Reveal as="article" index={1} className="about-records__services">
-              <div className="about-records__services-head">
-                <div>
-                  <p className="mono mono--sm about-records__services-kicker">Service structure</p>
-                  <h2 className="h2 about-records__services-title">
-                    One practice. <span>{services.length} service areas.</span>
-                  </h2>
-                </div>
-                <span className="about-records__count" aria-label={`${services.length} service areas`}>
-                  {String(services.length).padStart(2, "0")}
-                </span>
-              </div>
-
-              <ol className="about-records__service-list">
-                {services.map((service, i) => (
-                  <li key={service.slug}>
-                    <Link
-                      href={`/services/${service.slug}`}
-                      className="about-records__service-link"
-                    >
-                      <span className="about-records__service-number" aria-hidden="true">
-                        {String(i + 1).padStart(2, "0")}
+            {teamMembers.length ? (
+              <div className="about-team__list">
+                {teamMembers.map((member, index) => (
+                  <article className="about-team__member" key={member.id}>
+                    {member.photoUrl ? (
+                      <img
+                        className="about-team__photo"
+                        src={member.photoUrl}
+                        alt={member.photoAlt}
+                        loading="lazy"
+                      />
+                    ) : (
+                      <span className="about-team__initials" aria-hidden="true">
+                        {memberInitials(member.fullName)}
                       </span>
-                      <span className="about-records__service-name">{service.name}</span>
-                      <ArrowUpRight />
-                    </Link>
-                  </li>
+                    )}
+                    <div className="about-team__details">
+                      <span className="about-team__number">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <h3>{member.fullName}</h3>
+                      <p className="about-team__position">{member.position}</p>
+                      {member.biography ? (
+                        <p className="about-team__biography">{member.biography}</p>
+                      ) : null}
+                    </div>
+                  </article>
                 ))}
-              </ol>
-
-              <Link href="/#service-areas" className="link-arrow about-records__all-services">
-                Explore all service areas <ArrowRight />
-              </Link>
-            </Reveal>
-          </div>
+              </div>
+            ) : (
+              <div className="about-team__empty">
+                <strong>No team profiles published yet</strong>
+                <p>
+                  Approved profiles will appear here once team members have confirmed the
+                  details they want to share.
+                </p>
+              </div>
+            )}
+          </Reveal>
         </div>
       </section>
 

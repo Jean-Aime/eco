@@ -3,6 +3,7 @@
 import { usePathname } from "next/navigation";
 import { SiteHeader } from "./site-header";
 import { SiteFooter } from "./site-footer";
+import { FloatingQuickHelp } from "./floating-quick-help";
 import type { PublicCompanySettings } from "@/lib/company-settings";
 
 export function PublicChrome({
@@ -29,6 +30,7 @@ export function PublicChrome({
       <SiteHeader menu={menu} company={company} />
       <main id="content">{children}</main>
       <SiteFooter menu={menu} company={company} />
+      <FloatingQuickHelp />
     </>
   );
 }
