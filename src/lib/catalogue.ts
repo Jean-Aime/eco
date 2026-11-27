@@ -1,6 +1,7 @@
 import type { RowDataPacket } from "mysql2/promise";
-import { ensureSchema, execute, query } from "@/lib/db";
+import { ensureSchema, execute, hasDatabaseConfiguration, query } from "@/lib/db";
 import { seedCourses, seedServices, seedVehicles } from "@/content/catalogue-seed";
+import { getService } from "@/content/services";
 import {
   getServiceDetailDefaults,
   type ServiceBenefit,
@@ -575,6 +576,38 @@ export async function listServices(): Promise<ServiceRecord[]> {
 }
 
 export async function listPublishedServices(): Promise<ServiceRecord[]> {
+  if (!hasDatabaseConfiguration()) {
+    return seedServices.map((seed, index) => {
+      const details = getServiceDetailDefaults(seed.slug);
+      const staticService = getService(seed.slug);
+
+      return {
+        id: index + 1,
+        code: seed.code,
+        name: seed.name,
+        slug: seed.slug,
+        category: seed.category,
+        short: seed.short,
+        summary: seed.summary,
+        deliverables: seed.deliverables,
+        audience: seed.audience,
+        tagline: details.tagline,
+        imageAlt: details.imageAlt || `${seed.name} service`,
+        imageCaption: details.imageCaption,
+        preparation: details.preparation,
+        benefits: details.benefits,
+        faqs: details.faqs,
+        nextStep: details.nextStep,
+        responseTime: details.responseTime,
+        confirmationNote: details.confirmationNote,
+        formNote: details.formNote,
+        imageUrl: staticService?.image.src ?? "",
+        active: true,
+        sortOrder: index,
+        updatedAt: "",
+      };
+    });
+  }
   await ensureCatalogue();
   const rows = await query<ServiceRow[]>(
     `${SERVICE_SELECT} WHERE active = 1 ORDER BY sort_order ASC, code ASC, id ASC`,
@@ -589,6 +622,10 @@ export async function getServiceById(id: number): Promise<ServiceRecord | null> 
 }
 
 export async function getPublishedServiceBySlug(slug: string): Promise<ServiceRecord | null> {
+  if (!hasDatabaseConfiguration()) {
+    const services = await listPublishedServices();
+    return services.find((service) => service.slug === slug) ?? null;
+  }
   await ensureCatalogue();
   const rows = await query<ServiceRow[]>(
     `${SERVICE_SELECT} WHERE slug = ? AND active = 1 LIMIT 1`,
@@ -715,6 +752,7 @@ export async function listCourses(): Promise<CourseRecord[]> {
 
 /** Only courses published from administration, with future sessions only. */
 export async function listPublishedCourses(): Promise<CourseRecord[]> {
+  if (!hasDatabaseConfiguration()) return [];
   await ensureCatalogue();
   const rows = await query<CourseRow[]>(
     `${COURSE_SELECT} WHERE active = 1 ORDER BY sort_order ASC, code ASC, id ASC`,
@@ -761,6 +799,7 @@ export async function getCourseById(id: number): Promise<CourseRecord | null> {
 }
 
 export async function getPublishedCourseById(id: number): Promise<CourseRecord | null> {
+  if (!hasDatabaseConfiguration()) return null;
   await ensureCatalogue();
   const rows = await query<CourseRow[]>(
     `${COURSE_SELECT} WHERE id = ? AND active = 1 LIMIT 1`,
@@ -853,6 +892,7 @@ export async function listVehicles(): Promise<VehicleRecord[]> {
 }
 
 export async function listPublishedVehicles(): Promise<VehicleRecord[]> {
+  if (!hasDatabaseConfiguration()) return [];
   await ensureCatalogue();
   const rows = await query<VehicleRow[]>(
     `${VEHICLE_SELECT} WHERE active = 1 ORDER BY sort_order ASC, name ASC, id ASC`,
@@ -867,6 +907,7 @@ export async function getVehicleById(id: number): Promise<VehicleRecord | null> 
 }
 
 export async function getPublishedVehicleById(id: number): Promise<VehicleRecord | null> {
+  if (!hasDatabaseConfiguration()) return null;
   await ensureCatalogue();
   const rows = await query<VehicleRow[]>(
     `${VEHICLE_SELECT} WHERE id = ? AND active = 1 LIMIT 1`,

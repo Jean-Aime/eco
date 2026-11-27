@@ -1,6 +1,6 @@
 import type { RowDataPacket } from "mysql2/promise";
 import { company as defaults } from "@/content/site";
-import { query } from "@/lib/db";
+import { hasDatabaseConfiguration, query } from "@/lib/db";
 
 type SettingRow = RowDataPacket & {
   k: string;
@@ -55,6 +55,8 @@ export const defaultPublicCompanySettings: PublicCompanySettings = {
 };
 
 export async function getPublicCompanySettings(): Promise<PublicCompanySettings> {
+  if (!hasDatabaseConfiguration()) return defaultPublicCompanySettings;
+
   const rows = await query<SettingRow[]>(
     "SELECT k, v, verified FROM company_settings",
   );

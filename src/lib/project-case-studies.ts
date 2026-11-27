@@ -1,5 +1,5 @@
 import type { RowDataPacket } from "mysql2/promise";
-import { execute, query } from "@/lib/db";
+import { execute, hasDatabaseConfiguration, query } from "@/lib/db";
 
 export type ProjectCaseStudy = {
   id: number;
@@ -310,6 +310,8 @@ export async function getProjectCaseStudyBySlug(
 }
 
 export async function listPublishedProjectCaseStudies(): Promise<ProjectCaseStudy[]> {
+  if (!hasDatabaseConfiguration()) return [];
+
   await ensureProjectCaseStudyStarters();
   const rows = await query<ProjectRow[]>(
     `${PROJECT_SELECT}
@@ -322,6 +324,8 @@ export async function listPublishedProjectCaseStudies(): Promise<ProjectCaseStud
 export async function getPublishedProjectCaseStudy(
   slug: string,
 ): Promise<ProjectCaseStudy | null> {
+  if (!hasDatabaseConfiguration()) return null;
+
   await ensureProjectCaseStudyStarters();
   const rows = await query<ProjectRow[]>(
     `${PROJECT_SELECT}

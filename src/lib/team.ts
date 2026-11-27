@@ -1,5 +1,5 @@
 import type { RowDataPacket } from "mysql2/promise";
-import { execute, getPool, query } from "@/lib/db";
+import { execute, getPool, hasDatabaseConfiguration, query } from "@/lib/db";
 
 export type TeamMember = {
   id: number;
@@ -152,6 +152,8 @@ export async function listTeamMembers(): Promise<TeamMember[]> {
 }
 
 export async function listPublishedTeamMembers(): Promise<TeamMember[]> {
+  if (!hasDatabaseConfiguration()) return [];
+
   const rows = await query<TeamMemberRow[]>(
     `SELECT ${TEAM_MEMBER_COLUMNS}
      FROM team_members

@@ -23,6 +23,16 @@ declare global {
 
 const SCHEMA_REVISION = 4; // Increment when applySchema gains migrations.
 
+export function hasDatabaseConfiguration(): boolean {
+  return Boolean(
+    process.env.MYSQL_HOST?.trim() ||
+      process.env.MYSQL_PORT?.trim() ||
+      process.env.MYSQL_USER?.trim() ||
+      process.env.MYSQL_PASSWORD ||
+      process.env.MYSQL_DATABASE?.trim(),
+  );
+}
+
 export function getPool(): Pool {
   if (!globalThis.__ecoHealthMysqlPool) {
     globalThis.__ecoHealthMysqlPool = mysql.createPool({
