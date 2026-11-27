@@ -418,27 +418,6 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* CTA */}
-      <section className="section forest on-dark">
-        <div className="shell">
-          <div className="cols" style={{ alignItems: "end" }}>
-            <div className="g-c">
-              <h2 className="display--sm" style={{ color: "#fbf9f4" }}>
-                If it concerns safety, environment or movement, it is worth a conversation.
-              </h2>
-            </div>
-            <div className="g-d">
-              <p className="small" style={{ color: "#c3d4ce" }}>
-                Describe the requirement and we will tell you whether it sits with us — and which
-                service area it belongs to.
-              </p>
-              <Link href="/#service-areas" className="btn btn--lime btn--lg" style={{ marginTop: 22 }}>
-                Explore services <ArrowRight />
-              </Link>
-            </div>
-          </div>
-        </div>
-      </section>
     </>
   );
 }
