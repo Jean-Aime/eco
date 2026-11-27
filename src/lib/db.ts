@@ -10,6 +10,7 @@ import bcrypt from "bcryptjs";
  * a managed server later:
  *
  *   MYSQL_HOST, MYSQL_PORT, MYSQL_USER, MYSQL_PASSWORD, MYSQL_DATABASE
+ *   MYSQL_SSL=true enables verified TLS; MYSQL_SSL_CA can provide a PEM CA.
  *
  * The schema is applied once, lazily, on first access. `db/schema.sql` holds
  * the same statements for provisioning a fresh database by hand.
@@ -35,12 +36,19 @@ export function hasDatabaseConfiguration(): boolean {
 
 export function getPool(): Pool {
   if (!globalThis.__ecoHealthMysqlPool) {
+    const sslCa = process.env.MYSQL_SSL_CA?.replace(/\\n/g, "\n");
+    const ssl =
+      process.env.MYSQL_SSL?.trim().toLowerCase() === "true"
+        ? { rejectUnauthorized: true, ...(sslCa ? { ca: sslCa } : {}) }
+        : undefined;
+
     globalThis.__ecoHealthMysqlPool = mysql.createPool({
       host: process.env.MYSQL_HOST ?? "127.0.0.1",
       port: Number.parseInt(process.env.MYSQL_PORT ?? "3306", 10),
       user: process.env.MYSQL_USER ?? "ecohealth",
       password: process.env.MYSQL_PASSWORD ?? "",
       database: process.env.MYSQL_DATABASE ?? "ecohealth",
+      ...(ssl ? { ssl } : {}),
       waitForConnections: true,
       connectionLimit: 10,
       queueLimit: 0,
