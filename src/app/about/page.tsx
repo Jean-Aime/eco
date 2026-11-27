@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight } from "@/components/icons";
+import { ArrowRight, ArrowUpRight } from "@/components/icons";
 import { Reveal } from "@/components/reveal";
 import { getPublicCompanySettings } from "@/lib/company-settings";
 import { listPublishedServices } from "@/lib/catalogue";
@@ -369,51 +369,92 @@ export default async function AboutPage() {
         </div>
       </section>
 
-      {/* LEADERSHIP & DOCUMENTS */}
-      <section className="section paper-2">
+      {/* COMPANY INFORMATION & SERVICE STRUCTURE */}
+      <section className="section paper-2 about-records">
         <div className="shell">
-          <div className="cols">
-            <div className="g-a">
-              <div className="note">
-                <p className="mono mono--sm" style={{ color: "var(--green)", margin: 0 }}>
-                  Awaiting owner confirmation
-                </p>
-                <h3 className="h3" style={{ marginTop: 6 }}>
-                  Leadership and company documents
-                </h3>
-                <p className="small dim" style={{ marginTop: 10 }}>
-                  Director names, biographies and professional qualifications are not published
-                  here. They will appear once the company has supplied and approved the wording —
-                  we will not draft credentials on the company&apos;s behalf.
-                </p>
-                <p className="small dim">
-                  The same applies to the company profile document. A download will be added when
-                  an approved version exists; no document is offered before then.
-                </p>
-              </div>
+          <div className="sect-head">
+            <div className="sect-head__index">
+              <span className="sect-head__num">06</span>
+              <span className="eyebrow">Company &amp; capabilities</span>
             </div>
-            <div className="g-b">
-              <div className="note">
-                <p className="mono mono--sm" style={{ color: "var(--green)", margin: 0 }}>
-                  Service structure
-                </p>
-                <h3 className="h3" style={{ marginTop: 6 }}>
-                  {services.length} service areas, one practice
-                </h3>
-                <ul className="ftr__list" style={{ marginTop: 14, gap: 6, color: "var(--ink)" }}>
-                  {services.map((service) => (
-                    <li key={service.slug}>
-                      <Link href={`/services/${service.slug}`} className="text-link">
-                        {service.name}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
-                <Link href="/#service-areas" className="link-arrow" style={{ marginTop: 22 }}>
-                  Service areas <ArrowRight />
-                </Link>
+            <p className="small dim sect-head__aside" style={{ margin: 0 }}>
+              Leadership, documents and the services we provide
+            </p>
+          </div>
+
+          <div className="about-records__grid">
+            <Reveal as="article" className="about-records__leadership">
+              <span className="about-records__status">
+                <span className="about-records__status-dot" aria-hidden="true" />
+                Awaiting owner confirmation
+              </span>
+              <p className="mono mono--sm about-records__kicker">Company information</p>
+              <h2 className="display--sm about-records__leadership-title">
+                Leadership &amp; company documents
+              </h2>
+              <p className="small about-records__leadership-intro">
+                Official company information belongs to the company. We publish it only after
+                the details and documents have been supplied and approved.
+              </p>
+
+              <div className="about-records__items">
+                <div className="about-records__item">
+                  <span className="about-records__item-number">01</span>
+                  <div>
+                    <h3>Leadership profiles</h3>
+                    <p>
+                      Director names, biographies and qualifications will be added from
+                      owner-approved information. We will not invent credentials.
+                    </p>
+                  </div>
+                </div>
+                <div className="about-records__item">
+                  <span className="about-records__item-number">02</span>
+                  <div>
+                    <h3>Company profile</h3>
+                    <p>
+                      A profile download will be available when an approved company document
+                      has been provided.
+                    </p>
+                  </div>
+                </div>
               </div>
-            </div>
+            </Reveal>
+
+            <Reveal as="article" index={1} className="about-records__services">
+              <div className="about-records__services-head">
+                <div>
+                  <p className="mono mono--sm about-records__services-kicker">Service structure</p>
+                  <h2 className="h2 about-records__services-title">
+                    One practice. <span>{services.length} service areas.</span>
+                  </h2>
+                </div>
+                <span className="about-records__count" aria-label={`${services.length} service areas`}>
+                  {String(services.length).padStart(2, "0")}
+                </span>
+              </div>
+
+              <ol className="about-records__service-list">
+                {services.map((service, i) => (
+                  <li key={service.slug}>
+                    <Link
+                      href={`/services/${service.slug}`}
+                      className="about-records__service-link"
+                    >
+                      <span className="about-records__service-number" aria-hidden="true">
+                        {String(i + 1).padStart(2, "0")}
+                      </span>
+                      <span className="about-records__service-name">{service.name}</span>
+                      <ArrowUpRight />
+                    </Link>
+                  </li>
+                ))}
+              </ol>
+
+              <Link href="/#service-areas" className="link-arrow about-records__all-services">
+                Explore all service areas <ArrowRight />
+              </Link>
+            </Reveal>
           </div>
         </div>
       </section>
