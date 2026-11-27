@@ -249,34 +249,37 @@ export default async function AboutPage() {
       </section>
 
       {/* APPROACH */}
-      <section className="section dark on-dark">
+      <section className="section commitments about-approach">
         <div className="shell">
-          <div className="sect-head">
-            <div className="sect-head__index">
+          <div className="commitments__intro">
+            <div className="sect-head__index commitments__index">
               <span className="sect-head__num">03</span>
               <span className="eyebrow">Business approach</span>
             </div>
+            <h2 className="h2">Four stages, every engagement.</h2>
+            <p className="small dim">
+              The sequence is the same whether the requirement is a document, a movement or a
+              multi-site programme. It is deliberately unremarkable: it exists so that nothing
+              important is left to assumption.
+            </p>
           </div>
-          <div className="cols">
-            <div className="g-c">
-              <h2 className="h2">Four stages, every engagement.</h2>
-              <p className="small" style={{ color: "#b9c7c3", marginTop: 18, maxWidth: "42ch" }}>
-                The sequence is the same whether the requirement is a document, a movement or a
-                multi-site programme. It is deliberately unremarkable: it exists so that nothing
-                important is left to assumption.
-              </p>
-            </div>
-            <div className="g-d">
-              <div className="steps">
-                {approach.map((step, i) => (
-                  <div className="step" key={step.label}>
-                    <span className="step__num">{String(i + 1).padStart(2, "0")}</span>
-                    <span className="step__label">{step.label}</span>
-                    <span className="step__body">{step.body}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
+          <div className="commitments__grid">
+            {approach.map((step, i) => (
+              <Reveal
+                key={step.label}
+                index={i}
+                as="article"
+                className={i === 0 ? "commitment-feature" : "commitment-row"}
+              >
+                <span className="commitment-card__number">
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <div className="commitment-card__body">
+                  <h3 className="h4">{step.label}</h3>
+                  <p>{step.body}</p>
+                </div>
+              </Reveal>
+            ))}
           </div>
         </div>
       </section>
